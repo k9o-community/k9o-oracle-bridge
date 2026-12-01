@@ -1,9 +1,9 @@
 /**
- * k9o-oracle-bridge: Oracle Database connector for K9O.
+ * k9o-oracle-bridge: Oracle Database connector for Kilimanjaro.
  *
  * A surface-only extension: it declares the two install-bound
  * analytics surfaces (Oracle Database as a source, Oracle Database as a sink) with the databridge grants and egress from the
- * operator binding. A platform driver runs it, so it ships no extension code, no tables, no migrations, no schema
+ * operator binding. It ships no extension code, no tables, no migrations, no schema
  * block, no runtime API and no background logic. The unshipped helper library stays under src/.
  */
 
@@ -14,13 +14,13 @@ export const manifest: Manifest = {
   manifest_version: MANIFEST_VERSION_V2_LAUNCH,
   slug: "oracle-bridge",
   name: "Oracle Bridge",
-  version: "1.1.2",
+  version: "1.1.3",
   publisher: {
     name: "Kilimanjaro",
     url: "https://kilimanjaro.dev"
   },
   description:
-    "Connects K9O datasets to Oracle Database: reads from Oracle Database into a dataset and writes a dataset out to Oracle Database. The connection comes from the install's binding.",
+    "Declares Oracle Database as an install-bound source and sink for Kilimanjaro, with the databridge grants and egress to the host in the install's binding.",
   permissions: [
     // No documents, collections, attributes or webhooks grants. The extension ships no function, so nothing calls them; a webhook subscription needs a declared verification scheme and a handler first.
     // The databridge grants name the two surfaces; there is no extension code and no state table (a surface-only extension ships the canonical empty bundle); egress hosts come from the operator binding.
@@ -29,7 +29,7 @@ export const manifest: Manifest = {
     { domain: "egress", action: "fetch", qualifier: "@binding" },
   ],
   surfaces: {
-    // No extension code: a platform driver runs this bridge. Direction is the surface; the kind is the vendor field.
+    // No extension code. Direction is the surface; the kind is the vendor field.
     console: null,
     runtime_api: null,
     background_logic: null,
@@ -41,10 +41,10 @@ export const manifest: Manifest = {
     function_category: "data-bridge",
   },
   listing: {
-    tagline: "Connect K9O to Oracle Database",
+    tagline: "Oracle Database as a Kilimanjaro source and sink",
     documentation_url: "https://github.com/k9o-community/k9o-oracle-bridge/docs/",
     long_description:
-      "**Oracle Database connector for K9O.** Reads from Oracle Database into a K9O dataset and writes a dataset out to Oracle Database, through install-bound analytics surfaces with the databridge grants. The connection is set when the connector is bound to a project. It has no Console, runtime API or background logic.",
+      "**Oracle Database connector for Kilimanjaro.** Declares Oracle Database as an install-bound source and as an install-bound sink, through two analytics surfaces with the databridge grants and an egress grant for the host in the install's binding. It has no Console, runtime API or background logic.",
     categories_secondary: ["data-bridge", "oracle-bridge"],
     keywords: ["oracle-bridge", "data-bridge", "oracle"],
   } as Manifest["listing"] & {

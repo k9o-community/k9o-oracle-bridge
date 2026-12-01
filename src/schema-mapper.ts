@@ -1,7 +1,7 @@
 /**
  * k9o-oracle-bridge — Stack-collection ↔ Oracle schema mapper.
  *
- *   Oracle                       K9O Stack
+ *   Oracle                       Kilimanjaro Stack
  *   ------                       ---------
  *   NUMBER                       string (precision preserved; banker arithmetic Stack-side)
  *                                — exception: NUMBER(38,0) → number when value fits Number.MAX_SAFE_INTEGER
@@ -81,7 +81,7 @@ export function canonicalOracleType(rawType: string): OracleType {
 }
 
 /**
- * defaultStackType — map Oracle type to default K9O Stack type.
+ * defaultStackType — map Oracle type to default Kilimanjaro Stack type.
  */
 export function defaultStackType(oraType: OracleType): StackType {
   switch (oraType) {

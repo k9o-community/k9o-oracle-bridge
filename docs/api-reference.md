@@ -1,12 +1,20 @@
 # Oracle Bridge API reference
 
-For operators and integrators. The extension exposes two data surfaces and three grants, listed here. It exposes no function, route, webhook, table, schedule, setting or event, so the sections for those are omitted.
+For operators and integrators. The extension declares two data surfaces and three grants, listed here. It exposes no function, route, webhook, table, schedule, setting or event, and it defines no error code of its own, so the sections for those are omitted.
+
+## Contents
+
+1. [Surfaces and grants](#1-surfaces-and-grants)
+
+## 1. Surfaces and grants
 
 | Surface | Value |
 |---|---|
-| `analytics_read` | target `install-bound`, sink vendor `oracle` |
 | `analytics_write` | target `install-bound`, source vendor `oracle` |
+| `analytics_read` | target `install-bound`, sink vendor `oracle` |
 | `console`, `runtime_api`, `background_logic` | `null` |
+
+The surface names `analytics_write` and `analytics_read` are the identifiers the manifest uses. `analytics_write` declares Oracle Database as a source, and `analytics_read` declares Oracle Database as a sink.
 
 | Grant | Qualifier |
 |---|---|
@@ -14,6 +22,4 @@ For operators and integrators. The extension exposes two data surfaces and three
 | `databridge` `read_analytics` | `*` |
 | `egress` `fetch` | `@binding` |
 
-The `egress` grant on `@binding` allows the host in the install's binding and no other host.
-
-The extension returns no error code of its own. A connection failure comes from the platform driver or from the server; see the troubleshooting table in the [README](README.md#5-troubleshooting).
+The `egress` grant on `@binding` covers the host in the install's binding and no other host.

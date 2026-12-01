@@ -1,6 +1,6 @@
 # Oracle Bridge
 
-The Oracle Bridge (slug `oracle-bridge`) connects K9O datasets to Oracle Database instance: it reads from Oracle Database into a dataset, and writes a dataset out to it. The connection comes from the install's binding, and a platform driver runs the two data surfaces. The extension is a declaration and has no function, route, table or Console page.
+The Oracle Bridge (slug `oracle-bridge`) declares Oracle Database as an install-bound source and as an install-bound sink, through two data surfaces. It requests the grants those surfaces need, and egress to the host in the install's binding. The extension is a declaration: it has no function, route, table or Console page.
 
 ## Contents
 
@@ -17,61 +17,60 @@ The Oracle Bridge (slug `oracle-bridge`) connects K9O datasets to Oracle Databas
 ## 1. Quick start
 
 1. Install Oracle Bridge (`oracle-bridge`) in your project from the catalogue ([section 4](#4-install-and-configure)).
-2. Bind it to your Oracle Database instance in the Console by giving the connection details in the binding ([section 3](#3-requirements) lists what the server needs). The binding holds the connection and the host; the credentials stay in the platform's credential custody.
-3. If your deployment restricts outbound traffic, allow the platform to reach the host and port in the binding.
+2. Open the install's permissions. They list the surfaces and grants below ([section 3](#3-requirements)).
 
-Once the bridge is bound, a dataset the binding feeds or reads is queried with SQL through the SDK (`@k9o/core`, `K9O_API_KEY` in the environment):
+The install declares:
 
-`snippets/illustrative/query-the-dataset.ts`
+`snippets/illustrative/the-declaration.ts`
 
-Illustrative: shows the shape of the call. Replace the placeholders for your project.
+Illustrative: shows the declaration as the manifest holds it.
 
 ```ts
-import { createClient, KError } from "@k9o/core";
-
-const k9o = createClient({
-  orgSlug: "<org-slug>",
-  projectSlug: "<project-slug>",
-  apiKey: process.env.K9O_API_KEY,
-});
-
-try {
-  const { data, meta } = await k9o.query("SELECT * FROM dataset.<dataset-slug> LIMIT 10");
-  console.log(data, meta.truncated);
-} catch (e) {
-  if (e instanceof KError) console.error(e.code, e.message);
-  else throw e;
-}
+export const declaration = {
+  surfaces: {
+    analytics_write: { target: "install-bound", source_vendor: "oracle" },
+    analytics_read: { target: "install-bound", sink_vendor: "oracle" },
+    console: null,
+    runtime_api: null,
+    background_logic: null,
+  },
+  permissions: [
+    { domain: "databridge", action: "write_analytics", qualifier: "*" },
+    { domain: "databridge", action: "read_analytics", qualifier: "*" },
+    { domain: "egress", action: "fetch", qualifier: "@binding" },
+  ],
+};
 ```
 
-`query` returns `{ data, meta }`: `data` is the array of rows and `meta.truncated` is `true` when the row cap cut the result short. A failure throws `KError`, and the catch block prints its `code` and `message`.
+`surfaces` names the two data surfaces (the other three are `null`), `permissions` lists the three grants, and `@binding` stands for the host in the install's binding.
 
-The [usage guide](usage-guide.md) walks through the tasks. The `<org-slug>`, `<project-slug>` and `<dataset-slug>` placeholders are listed in [section 8](#8-placeholders).
+The [usage guide](usage-guide.md) walks through the tasks.
 
 ## 2. What it does and does not do
 
 **It does**
 
-- Declare one analytics read surface (`analytics_read`, target `install-bound`, sink vendor `oracle`) and one analytics write surface (`analytics_write`, target `install-bound`, source vendor `oracle`).
-- Declare the `databridge` grants `read_analytics` and `write_analytics` for those two surfaces, and an `egress` grant for the host in the install's binding.
-- Take the connection from the install's binding, so the manifest holds no connection string, no password and no host.
+- Declare the surface `analytics_write` (target `install-bound`, source vendor `oracle`): Oracle Database is a source.
+- Declare the surface `analytics_read` (target `install-bound`, sink vendor `oracle`): Oracle Database is a sink.
+- Declare the `databridge` grants `write_analytics` and `read_analytics`, each with qualifier `*`, and an `egress` `fetch` grant with qualifier `@binding`, the host in the install's binding.
+- Hold no connection string, no password and no host in the manifest.
 
 **It does not**
 
-- Serve a Console page, a runtime API or background logic.
-- Declare a schema, tables or migrations.
-- Declare any `documents`, `collections`, `attributes` or `webhooks` grant.
+- Serve a Console page, a runtime API or background logic. The manifest sets `console`, `runtime_api` and `background_logic` to `null`.
+- Ship a function, a table, a migration or a schema block.
+- Declare a grant beyond the three above.
+- Declare a setting.
 - Carry a pricing block.
-- Enable change capture or create a database user or role on your server. You do that on the database.
+- Store data.
 
 ## 3. Requirements
 
 | Need | Detail |
 |---|---|
-| Server | An Oracle Database instance the platform can reach over the network. |
-| Binding | The connection details for that server, set when the bridge is bound to a project. The egress host comes from the binding. |
-| Network | Allow outbound traffic from the platform to the host and port in the binding if your deployment restricts it. |
-| Change capture | For changes to be read, change logging (for example supplemental logging) is set up on the source database by you. |
+| Install | A project, and permission to install an extension in it. |
+| Binding | The host the `egress` grant covers is the host in the install's binding. |
+| Network | If you keep an outbound allow-list, the host and port in the binding are the ones the grant covers. |
 
 Grants the manifest declares:
 
@@ -83,43 +82,41 @@ Grants the manifest declares:
 
 ## 4. Install and configure
 
-Install the bridge in the project from the catalogue, then bind it to your Oracle Database instance. The bridge has no install settings of its own: no route, no hook and no setting. The connection details come from the binding.
+Install the bridge in the project from the catalogue. The extension declares no install settings, so there is nothing to set.
 
 | Surface | Value |
 |---|---|
-| `analytics_read` | target `install-bound`, sink vendor `oracle` |
 | `analytics_write` | target `install-bound`, source vendor `oracle` |
+| `analytics_read` | target `install-bound`, sink vendor `oracle` |
 | `console`, `runtime_api`, `background_logic` | none |
 
 ## 5. Troubleshooting
 
-The bridge returns no error code of its own.
+The extension returns no error code of its own, because it has no function or route.
 
 | You see | Cause | Fix |
 |---|---|---|
-| The platform cannot reach the server | The host or port in the binding is wrong, or a network rule blocks the platform. | Correct the binding. Allow the platform to reach the host and port. |
-| The server refuses the login | The credentials in the binding are wrong or lack the privileges the read or write needs. | Correct the credentials in the binding, or grant the privileges on the database. |
-| Changes are not read | Change capture is not enabled on the source. | Enable change capture on the database. |
+| The egress host is not the one you expect | The `egress` grant has qualifier `@binding`, so it covers the host in the install's binding. | Correct the host in the binding. |
 
 ## 6. What it stores and where it sends data
 
-The extension stores nothing: it has no tables and no migrations. Data moves between the platform and the Oracle Database instance named in the binding, and to no other host. The host and port to allow-list are the ones in the binding.
+The extension stores nothing. It has no tables, no migrations and no schema.
+
+It declares egress to the host in the install's binding, and to no other host. The extension names no host itself, so there is nothing to allow-list beyond the host you bind.
 
 ## 7. Limits
 
 | Limit | Value |
 |---|---|
-| Request body size, rate, timeout | none set by the extension; the platform applies its own |
+| Request size, rate, timeout | none set by the extension; the platform applies its own |
 
 ## 8. Placeholders
 
 | Placeholder | Stands for | Where to find it |
 |---|---|---|
-| `<org-slug>` | Your organization slug. | The Console, in the organization settings. |
-| `<project-slug>` | The slug of the project the extension is installed in. | The Console, in the project settings. |
-| `<dataset-slug>` | The dataset the binding reads from or writes to. | The operator who created the binding, or the Datasets page in the Console. |
+| `@binding` | The host in the install's binding, as the qualifier of the `egress` grant. | The install's binding in the Console. |
 
 ## 9. Where to go next
 
-- [Usage guide](usage-guide.md): bind the bridge, follow the data, stop and remove it.
+- [Usage guide](usage-guide.md): install the bridge, check what it declares, stop and remove it.
 - [API reference](api-reference.md): the surfaces and the grants.
